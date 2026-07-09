@@ -46,7 +46,7 @@ pnpm start
 
 ```bash
 pnpm install
-pnpm publish user@example.com /home/mb-admin
+pnpm run publish user@example.com /home/mb-admin
 ```
 
 服务器上首次部署：
@@ -54,12 +54,12 @@ pnpm publish user@example.com /home/mb-admin
 ```bash
 cd /home/mb-admin
 cp .env.example .env
-pnpm install --prod --filter @mb-nestjs/api...
+pnpm install --prod --frozen-lockfile
 pm2 start ecosystem.config.cjs
 pm2 save
 ```
 
-服务器必须自行配置 `.env`，不要从本地同步真实密钥。PM2 使用 `cluster` 和 `instances: "max"` 多进程启动；Redis session 使多进程共享登录态。每个进程都会启动 BullMQ worker，BullMQ 会通过 Redis 协调任务消费。
+服务器必须自行配置 `.env`，不要从本地同步真实密钥。`pnpm run publish` 会在本地构建后同步 `.release/mb-admin`，同步时保留服务器上的 `.env` 和 `node_modules`，然后在远端执行 `pnpm install --prod --frozen-lockfile`，最后对 PM2 执行 reload；首次部署时会自动 start。PM2 使用 `cluster` 和 `instances: "max"` 多进程启动；Redis session 使多进程共享登录态。每个进程都会启动 BullMQ worker，BullMQ 会通过 Redis 协调任务消费。
 
 ## MongoDB replica set
 

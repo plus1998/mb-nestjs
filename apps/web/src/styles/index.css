@@ -1,0 +1,389 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+#root,
+.boot-screen,
+.admin-layout {
+  min-height: 100vh;
+}
+
+.boot-screen,
+.loading-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+}
+
+.bg-gradient {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 100%);
+}
+
+.glass-effect {
+  background: rgba(255, 255, 255, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.auth-card {
+  width: min(420px, calc(100vw - 32px));
+  padding: 12px 12px 0;
+}
+
+.auth-card-heading {
+  text-align: center;
+  margin: 12px 0 32px;
+}
+
+.auth-card-heading img {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+}
+
+.auth-card-heading h3 {
+  margin: 0 0 8px !important;
+  color: #1e293b !important;
+  font-weight: 700 !important;
+  letter-spacing: 0;
+}
+
+.auth-card-heading .ant-typography {
+  font-size: 15px;
+}
+
+.auth-footnote {
+  text-align: center;
+}
+
+.auth-footnote .ant-typography {
+  font-size: 13px;
+}
+
+.auth-footnote a {
+  color: #6366f1;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.shadow-sm {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.shadow-md,
+.hover\:shadow-md:hover {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+.shadow-2xl {
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.18);
+}
+
+.transition-all {
+  transition: all 0.2s ease;
+}
+
+.text-gray-400 {
+  color: #94a3b8;
+}
+
+.pt-4 {
+  padding-top: 16px;
+}
+
+.admin-layout {
+  background: #f8fafc;
+}
+
+.admin-sider {
+  min-height: 100vh;
+  background: #ffffff !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: none;
+}
+
+.sider-brand {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: #1e293b;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.sider-brand img {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+
+.sider-brand strong,
+.sider-brand span {
+  display: block;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sider-brand strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sider-brand span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.admin-sider .ant-menu {
+  border-inline-end: 0 !important;
+  padding: 8px 0;
+}
+
+.admin-sider .ant-menu-item {
+  margin-inline: 10px !important;
+  width: calc(100% - 20px) !important;
+  border-radius: 8px !important;
+}
+
+.admin-header {
+  height: 64px;
+  line-height: 64px;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #ffffff;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+}
+
+.admin-header h4 {
+  margin: 0 !important;
+  color: #334155 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0;
+}
+
+.admin-header > .ant-space:first-child {
+  min-width: 0;
+}
+
+.admin-header > .ant-space:last-child {
+  padding-right: 24px;
+}
+
+.user-trigger {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+}
+
+.user-trigger:hover {
+  background: #f1f5f9;
+}
+
+.home-user-name {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.admin-content {
+  min-height: 280px;
+  margin: 24px 16px;
+  padding: 24px;
+}
+
+.page-stack {
+  width: 100%;
+}
+
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 6px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb 0%, #0f766e 100%) !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+}
+
+.hero-card::before,
+.hero-card::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.hero-card::before {
+  top: -50px;
+  right: -50px;
+  width: 300px;
+  height: 300px;
+}
+
+.hero-card::after {
+  left: 100px;
+  bottom: -80px;
+  width: 200px;
+  height: 200px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hero-card .ant-card-body {
+  position: relative;
+  z-index: 1;
+  padding: 36px;
+}
+
+.hero-card h2,
+.hero-card .ant-typography {
+  color: #ffffff !important;
+}
+
+.hero-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.74) !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.toolbar {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.narrow-card {
+  max-width: 720px;
+}
+
+.ant-card {
+  border: 0;
+}
+
+.ant-table-wrapper .ant-table {
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .admin-layout {
+    display: block;
+  }
+
+  .admin-sider {
+    min-height: auto;
+    width: 100% !important;
+    max-width: none !important;
+    flex: none !important;
+  }
+
+  .sider-brand {
+    height: 56px;
+    padding: 0 16px;
+  }
+
+  .admin-header {
+    height: 56px;
+    line-height: 56px;
+  }
+
+  .admin-header > .ant-space:last-child {
+    gap: 8px !important;
+    padding-right: 12px;
+  }
+
+  .user-trigger {
+    padding: 4px;
+  }
+
+  .home-user-name {
+    display: none;
+  }
+
+  .admin-content {
+    margin: 16px 12px;
+    padding: 0;
+  }
+
+  .hero-card {
+    border-radius: 16px !important;
+  }
+
+  .hero-card .ant-card-body {
+    padding: 24px;
+  }
+
+  .hero-card h2 {
+    font-size: 24px !important;
+    line-height: 1.25 !important;
+  }
+
+  .toolbar {
+    justify-content: flex-start;
+  }
+}

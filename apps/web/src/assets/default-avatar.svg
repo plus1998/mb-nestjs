@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="mb-avatar-title mb-avatar-desc">
+  <title id="mb-avatar-title">MB Admin default avatar</title>
+  <desc id="mb-avatar-desc">A polished default user avatar with MB Admin brand colors.</desc>
+  <defs>
+    <linearGradient id="mb-avatar-bg" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#eef2ff" />
+      <stop offset="0.48" stop-color="#c7d2fe" />
+      <stop offset="1" stop-color="#99f6e4" />
+    </linearGradient>
+    <linearGradient id="mb-avatar-face" x1="20" y1="14" x2="44" y2="51" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#f8fafc" />
+    </linearGradient>
+    <linearGradient id="mb-avatar-accent" x1="17" y1="46" x2="47" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6366f1" />
+      <stop offset="1" stop-color="#14b8a6" />
+    </linearGradient>
+    <filter id="mb-avatar-shadow" x="0" y="0" width="64" height="64" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#312e81" flood-opacity="0.14" />
+    </filter>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#mb-avatar-bg)" filter="url(#mb-avatar-shadow)" />
+  <path d="M12 25.7C14.85 15.55 23.08 8 32.88 8H43c7.18 0 13 5.82 13 13v9.62C51.24 21.56 41.78 15.4 31.22 15.4c-7.53 0-14.27 3.92-19.22 10.3Z" fill="#ffffff" opacity="0.5" />
+  <circle cx="32" cy="26" r="10.6" fill="url(#mb-avatar-face)" />
+  <path d="M17 50.5c1.9-9.12 7.58-14.25 15-14.25s13.1 5.13 15 14.25C43.2 54 38.02 56.3 32 56.3S20.8 54 17 50.5Z" fill="url(#mb-avatar-face)" />
+  <path d="M17 50.5c1.9-9.12 7.58-14.25 15-14.25s13.1 5.13 15 14.25C43.2 54 38.02 56.3 32 56.3S20.8 54 17 50.5Z" fill="url(#mb-avatar-accent)" opacity="0.16" />
+  <path d="M22 47.5c2.36 2.55 5.8 4.05 10 4.05s7.64-1.5 10-4.05" fill="none" stroke="url(#mb-avatar-accent)" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M26.5 25.7c1.28 1.26 3.14 2.03 5.5 2.03s4.22-.77 5.5-2.03" fill="none" stroke="#6366f1" stroke-width="2.4" stroke-linecap="round" />
+  <circle cx="24.6" cy="18.4" r="2.5" fill="#6366f1" opacity="0.88" />
+  <circle cx="46.4" cy="38.4" r="2.8" fill="#14b8a6" opacity="0.9" />
+  <path d="M44.8 14.3h2.8v2.8h2.8v2.8h-2.8v2.8h-2.8v-2.8H42v-2.8h2.8v-2.8Z" fill="#4f46e5" opacity="0.92" />
+</svg>

@@ -1,0 +1,23 @@
+{
+  "name": "mb-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pnpm workspace admin template with NestJS, MongoDB, Redis, React, BullMQ, and Bull Board.",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @mb-nestjs/api --filter @mb-nestjs/web dev",
+    "dev:api": "pnpm --filter @mb-nestjs/api dev",
+    "dev:web": "pnpm --filter @mb-nestjs/web dev",
+    "build": "pnpm --filter @mb-nestjs/api build && pnpm --filter @mb-nestjs/web build && pnpm copy:web",
+    "copy:web": "node scripts/copy-web.mjs",
+    "check": "pnpm --filter @mb-nestjs/api typecheck && pnpm --filter @mb-nestjs/web typecheck && pnpm --filter @mb-nestjs/api build && pnpm --filter @mb-nestjs/web build",
+    "start": "pnpm --filter @mb-nestjs/api start:prod",
+    "mongo:keyfile": "node scripts/create-mongo-keyfile.mjs",
+    "release": "node scripts/create-release.mjs",
+    "publish": "node scripts/publish.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.4",
+    "typescript": "^7.0.2"
+  },
+  "packageManager": "pnpm@11.10.0"
+}

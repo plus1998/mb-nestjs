@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="mb-admin-logo-title mb-admin-logo-desc">
+  <title id="mb-admin-logo-title">MB Admin logo</title>
+  <desc id="mb-admin-logo-desc">A geometric MB monogram for a multi-tenant admin system.</desc>
+  <defs>
+    <linearGradient id="mb-admin-bg" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#818cf8" />
+      <stop offset="0.48" stop-color="#6366f1" />
+      <stop offset="1" stop-color="#14b8a6" />
+    </linearGradient>
+    <linearGradient id="mb-admin-highlight" x1="14" y1="9" x2="50" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.52" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <filter id="mb-admin-shadow" x="0" y="0" width="64" height="64" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#312e81" flood-opacity="0.18" />
+    </filter>
+  </defs>
+  <rect x="5" y="5" width="54" height="54" rx="16" fill="url(#mb-admin-bg)" filter="url(#mb-admin-shadow)" />
+  <path d="M14 22c0-2.21 1.79-4 4-4h28c2.21 0 4 1.79 4 4v20c0 2.21-1.79 4-4 4H18c-2.21 0-4-1.79-4-4V22Z" fill="#0f172a" opacity="0.12" />
+  <path d="M17 43V21h5.14l7.86 10.36L37.86 21H43v22h-5.62V30.42L30 39.5l-7.38-9.08V43H17Z" fill="#ffffff" />
+  <path d="M42 21h4.58c4.2 0 7.22 2.68 7.22 6.28 0 2.36-1.1 4.08-3.02 5.02 2.42.82 3.92 2.72 3.92 5.08 0 3.48-2.92 5.62-7.22 5.62H42v-4.82h4.62c1.52 0 2.44-.72 2.44-1.92s-.92-1.94-2.44-1.94H42v-4.42h4.04c1.38 0 2.18-.7 2.18-1.82 0-1.18-.8-1.86-2.18-1.86H42V21Z" fill="#dffcf7" />
+  <path d="M10 20.5C13.32 12.6 21.14 7 30.28 7H42c8.28 0 15 6.72 15 15v11.72C54.42 21.64 44.24 12.6 32 12.6c-8.62 0-16.34 3.08-22 7.9Z" fill="url(#mb-admin-highlight)" />
+  <path d="M47 13.5h3.5V17H54v3.5h-3.5V24H47v-3.5h-3.5V17H47v-3.5Z" fill="#ecfeff" opacity="0.9" />
+</svg>

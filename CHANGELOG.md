@@ -8,7 +8,7 @@
 
 ### Added
 
-- 添加 MIT License、贡献指南、行为准则、安全策略、Issue/PR 模板、Dependabot 和 GitHub Actions CI。
+- 添加 MIT License、贡献指南、行为准则、安全策略、Issue/PR 模板、Dependabot 和本地质量门禁。
 - 添加第三方依赖许可证清单生成与 lockfile 一致性校验；对安装包缺失许可证原文的依赖显式标记。
 - 添加 `/api/health/live` 存活探针和包含 MongoDB、Redis、BullMQ、静态首页检查的 `/api/health` readiness。
 - 添加显式 MongoDB 索引准备脚本，生产部署在激活新版本前执行 `pnpm db:indexes`。

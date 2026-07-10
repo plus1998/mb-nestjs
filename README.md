@@ -2,7 +2,7 @@
 
 基于 pnpm workspace、NestJS、React、MongoDB、Redis 与 BullMQ 的多租户后台管理脚手架。后端使用 Redis session cookie，不使用 JWT；生产构建由 NestJS 同端口托管前端静态资源。
 
-> 当前版本为 `0.1.0`。仓库已具备许可证、贡献规范、安全策略、CI、单元测试、端到端测试和原子部署脚本，但“在真实目标服务器部署成功”仍需在你的 SSH、反向代理、证书、数据库和 Redis 环境中实测，不能由本地验证替代。
+> 当前版本为 `0.1.0`。仓库已具备许可证、贡献规范、安全策略、本地质量门禁、单元测试、端到端测试和原子部署脚本，但“在真实目标服务器部署成功”仍需在你的 SSH、反向代理、证书、数据库和 Redis 环境中实测，不能由本地验证替代。
 
 ## 功能与安全边界
 
@@ -71,7 +71,7 @@ pnpm verify         # check + 单测 + E2E + notices + 部署模拟
 
 E2E 会验证 readiness、静态首页、Bull Board 独立认证、注册/session、用户 CRUD 权限、非法分页和 Mongo ID、资料维护开关、密码重置后的 session 撤销、公告幂等投递、退出登录与 SIGTERM 优雅关闭。测试结束会删除专用 MongoDB 数据库并清空专用 Redis DB，不使用默认业务数据库。
 
-CI 定义在 `.github/workflows/ci.yml`，会启动 Docker 依赖并执行静态检查、单元测试、E2E、第三方 notices 校验、release 部署/回滚模拟和生产依赖审计。
+仓库不使用 GitHub Actions。提交或发布前由开发者在本地执行 `pnpm verify` 和 `pnpm audit --prod`；这些命令不会被 GitHub 自动执行。
 
 ## 数据库索引准备
 
@@ -182,7 +182,7 @@ pnpm run publish -- user@example.com /home/mb-admin
 9. 激活、健康检查或 `pm2 save` 失败时，把 `current` 和 PM2 运行态切回旧 release，并重新保存旧版本的 reboot state；
 10. release 清理是健康版本提交后的维护动作；清理失败会输出明确 WARNING，但不会回滚已经健康且已保存的版本。
 
-PM2 配置会解析 `current` 后面的真实 release 目录，使运行中的进程固定到不可变版本。默认保留 5 个 release，至少保留 2 个。`pnpm test:deploy` 已把首次部署、更新部署、索引失败隔离、健康失败回滚、发布端 hash 信任锚、`.env` 权限和 `pm2 save` 失败回滚纳入 CI 回归。
+PM2 配置会解析 `current` 后面的真实 release 目录，使运行中的进程固定到不可变版本。默认保留 5 个 release，至少保留 2 个。`pnpm test:deploy` 已把首次部署、更新部署、索引失败隔离、健康失败回滚、发布端 hash 信任锚、`.env` 权限和 `pm2 save` 失败回滚纳入本地回归。
 
 > 以上验证属于本地隔离运行和远端脚本模拟，不等于真实生产部署。没有目标 SSH 主机时，仍无法证明 HTTPS/反向代理、真实用户与文件权限、网络 ACL、生产 MongoDB/Redis、PM2/systemd 开机恢复和证书续期已经正确，必须在目标环境完成一次发布与回滚演练。
 
@@ -194,7 +194,7 @@ PM2 配置会解析 `current` 后面的真实 release 目录，使运行中的�
 - 安全策略：[SECURITY.md](SECURITY.md)
 - 变更记录：[CHANGELOG.md](CHANGELOG.md)
 - 第三方声明：[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)
-- Issue/PR 模板、Dependabot 和 GitHub Actions 位于 `.github/`
+- Issue/PR 模板和 Dependabot 配置位于 `.github/`
 
 ## 当前明确缺口
 
@@ -205,7 +205,7 @@ PM2 配置会解析 `current` 后面的真实 release 目录，使运行中的�
 3. 飞书通知尚未实现。
 4. 尚未在你的真实 SSH/HTTPS/反向代理/生产 MongoDB/Redis 环境完成部署和回滚演练。
 5. 当前未生成 SBOM、SLSA provenance、签名 tag 或签名 release artifact；对要求可验证供应链的组织仍不够。
-6. GitHub Actions 目前使用主版本 tag，而不是固定到完整 commit SHA；尚未达到 OpenSSF Scorecard 对工作流依赖固定的高要求。
+6. 仓库当前不提供托管 CI；Pull Request 不会自动执行质量门禁，必须依赖贡献者和维护者明确记录并人工核对 `pnpm verify`、`pnpm audit --prod` 的结果。
 7. 当前没有 ESLint 规则、覆盖率阈值和浏览器级 E2E，质量门禁仍属于基础级，不是成熟框架级。
 8. 仓库公开可见性、Private Vulnerability Reporting、分支保护、必需审查和维护者 MFA 属于 GitHub 托管设置，无法由代码文件自动保证；正式公开前必须逐项启用并用匿名账号验证链接。
 

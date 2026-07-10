@@ -1,0 +1,32 @@
+name: Code of Conduct
+description: 请求维护者处理不包含敏感细节的仓库社区问题
+title: "[Code of Conduct]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        此 Issue 是公开的。不要填写受影响者身份、联系方式、私聊记录或其他敏感内容。对 GitHub 上的骚扰、威胁或滥用内容，请优先使用相关内容菜单中的 **Report content** 私下向 GitHub 举报。
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 我确认本表单不包含个人敏感信息、私密对话或安全漏洞细节。
+          required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: 公开内容位置
+      description: 提供相关公开 Issue、Pull Request 或评论链接；没有公开链接时说明发生在哪个项目空间。
+    validations:
+      required: true
+
+  - type: textarea
+    id: request
+    attributes:
+      label: 请求维护者采取的措施
+      description: 只描述维护者定位和处理公开内容所需的最少信息，不要复述侮辱性内容或披露相关人员身份。
+    validations:
+      required: true

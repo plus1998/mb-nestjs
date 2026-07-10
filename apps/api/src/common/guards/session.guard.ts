@@ -1,13 +1,14 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import { Request } from "express";
+import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import type { Request } from "express";
+import { SessionAccessService } from "../services/session-access.service";
 
 @Injectable()
 export class SessionGuard implements CanActivate {
-  canActivate(context: ExecutionContext) {
+  constructor(private readonly sessionAccessService: SessionAccessService) {}
+
+  async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<Request>();
-    if (!request.session.user) {
-      throw new UnauthorizedException("请先登录");
-    }
+    await this.sessionAccessService.requireActiveUser(request);
     return true;
   }
 }

@@ -40,3 +40,11 @@ export const NotificationSchema = SchemaFactory.createForClass(Notification);
 
 NotificationSchema.index({ tenantId: 1, userId: 1, createdAt: -1 });
 NotificationSchema.index({ tenantId: 1, userId: 1, readAt: 1 });
+NotificationSchema.index(
+  { tenantId: 1, userId: 1, type: 1, sourceId: 1 },
+  {
+    unique: true,
+    name: "uniq_announcement_notification_source",
+    partialFilterExpression: { type: "announcement" },
+  },
+);

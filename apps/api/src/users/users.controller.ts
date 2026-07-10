@@ -1,7 +1,17 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { AdminGuard } from "../common/guards/admin.guard";
 import { SessionGuard } from "../common/guards/session.guard";
+import { ParseMongoIdPipe } from "../common/pipes/parse-mongo-id.pipe";
 import type { SessionUser } from "../common/types/session";
 import {
   CreateUserDto,
@@ -32,7 +42,11 @@ export class UsersController {
 
   @Patch("users/:id/role")
   @UseGuards(AdminGuard)
-  updateRole(@CurrentUser() current: SessionUser, @Param("id") id: string, @Body() dto: UpdateRoleDto) {
+  updateRole(
+    @CurrentUser() current: SessionUser,
+    @Param("id", ParseMongoIdPipe) id: string,
+    @Body() dto: UpdateRoleDto,
+  ) {
     return this.usersService.updateRole(current, id, dto.role);
   }
 
@@ -40,7 +54,7 @@ export class UsersController {
   @UseGuards(AdminGuard)
   updateStatus(
     @CurrentUser() current: SessionUser,
-    @Param("id") id: string,
+    @Param("id", ParseMongoIdPipe) id: string,
     @Body() dto: UpdateStatusDto,
   ) {
     return this.usersService.updateStatus(current, id, dto.status);
@@ -50,7 +64,7 @@ export class UsersController {
   @UseGuards(AdminGuard)
   resetPassword(
     @CurrentUser() current: SessionUser,
-    @Param("id") id: string,
+    @Param("id", ParseMongoIdPipe) id: string,
     @Body() dto: ResetPasswordDto,
   ) {
     return this.usersService.resetPassword(current, id, dto.password);
@@ -62,7 +76,10 @@ export class UsersController {
   }
 
   @Patch("profile")
-  updateProfile(@CurrentUser() current: SessionUser, @Body() dto: UpdateProfileDto) {
+  updateProfile(
+    @CurrentUser() current: SessionUser,
+    @Body() dto: UpdateProfileDto,
+  ) {
     return this.usersService.updateProfile(current, dto);
   }
 }

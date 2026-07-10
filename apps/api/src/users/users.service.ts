@@ -7,29 +7,53 @@ import {
 import { InjectModel } from "@nestjs/mongoose";
 import bcrypt from "bcrypt";
 import { Model, Types } from "mongoose";
+import { objectId, escapeRegex, pagination } from "../common/types/api";
 import type { SessionUser } from "../common/types/session";
-import { objectId, pagination } from "../common/types/api";
-import { User, UserDocument, UserRole, UserStatus } from "./schemas/user.schema";
+import {
+  TenantSetting,
+  TenantSettingDocument,
+} from "../settings/schemas/tenant-setting.schema";
 import { CreateUserDto, ListUsersQuery, UpdateProfileDto } from "./dto";
+import {
+  User,
+  UserDocument,
+  UserRole,
+  UserStatus,
+} from "./schemas/user.schema";
 
 @Injectable()
 export class UsersService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(TenantSetting.name)
+    private readonly tenantSettingModel: Model<TenantSettingDocument>,
+  ) {}
 
   async list(current: SessionUser, query: ListUsersQuery) {
     const { page, limit, skip } = pagination(query);
-    const filter: Record<string, unknown> = { tenantId: objectId(current.tenantId) };
+    const filter: Record<string, unknown> = {
+      tenantId: objectId(current.tenantId),
+    };
 
-    if (query.keyword?.trim()) {
-      filter.username = { $regex: query.keyword.trim(), $options: "i" };
+    if (query.keyword) {
+      filter.username = { $regex: escapeRegex(query.keyword), $options: "i" };
     }
 
     const [items, total] = await Promise.all([
-      this.userModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      this.userModel
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
       this.userModel.countDocuments(filter),
     ]);
 
-    return { page, limit, total, items: items.map((item) => this.toPayload(item)) };
+    return {
+      page,
+      limit,
+      total,
+      items: items.map((item) => this.toPayload(item)),
+    };
   }
 
   async listActiveForTenant(tenantId: string) {
@@ -60,9 +84,16 @@ export class UsersService {
   }
 
   async updateRole(current: SessionUser, userId: string, role: UserRole) {
+    if (current.id === userId && role !== current.role) {
+      throw new ForbiddenException("不能修改当前登录账号的角色");
+    }
+
     const user = await this.findTenantUser(current.tenantId, userId);
-    user.role = role;
-    await user.save();
+    if (user.role !== role) {
+      user.role = role;
+      user.authVersion = (user.authVersion ?? 0) + 1;
+      await user.save();
+    }
     return this.toPayload(user);
   }
 
@@ -72,14 +103,18 @@ export class UsersService {
     }
 
     const user = await this.findTenantUser(current.tenantId, userId);
-    user.status = status;
-    await user.save();
+    if (user.status !== status) {
+      user.status = status;
+      user.authVersion = (user.authVersion ?? 0) + 1;
+      await user.save();
+    }
     return this.toPayload(user);
   }
 
   async resetPassword(current: SessionUser, userId: string, password: string) {
     const user = await this.findTenantUser(current.tenantId, userId);
     user.passwordHash = await bcrypt.hash(password, 12);
+    user.authVersion = (user.authVersion ?? 0) + 1;
     await user.save();
     return { ok: true };
   }
@@ -90,6 +125,16 @@ export class UsersService {
   }
 
   async updateProfile(current: SessionUser, dto: UpdateProfileDto) {
+    if (current.role !== "admin") {
+      const setting = await this.tenantSettingModel
+        .findOne({ tenantId: objectId(current.tenantId) })
+        .select("allowUserSelfProfile")
+        .lean();
+      if (setting?.allowUserSelfProfile === false) {
+        throw new ForbiddenException("当前租户不允许成员自行维护资料");
+      }
+    }
+
     const user = await this.findTenantUser(current.tenantId, current.id);
     user.profile = {
       nickname: dto.nickname,
@@ -100,14 +145,20 @@ export class UsersService {
   }
 
   async countActive(tenantId: string) {
-    return this.userModel.countDocuments({ tenantId: objectId(tenantId), status: "active" });
+    return this.userModel.countDocuments({
+      tenantId: objectId(tenantId),
+      status: "active",
+    });
   }
 
   private async findTenantUser(tenantId: string, userId: string) {
     if (!Types.ObjectId.isValid(userId)) {
       throw new NotFoundException("用户不存在");
     }
-    const user = await this.userModel.findOne({ _id: objectId(userId), tenantId: objectId(tenantId) });
+    const user = await this.userModel.findOne({
+      _id: objectId(userId),
+      tenantId: objectId(tenantId),
+    });
     if (!user) {
       throw new NotFoundException("用户不存在");
     }
@@ -127,6 +178,11 @@ export class UsersService {
   }
 
   private isDuplicateKey(error: unknown) {
-    return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
+    return Boolean(
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === 11000,
+    );
   }
 }

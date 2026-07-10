@@ -1,14 +1,21 @@
 import { Injectable } from "@nestjs/common";
-import { InjectQueue } from "@nestjs/bullmq";
 import { InjectModel } from "@nestjs/mongoose";
-import { Queue } from "bullmq";
 import { Model } from "mongoose";
+import {
+  AnnouncementDelivery,
+  AnnouncementDeliveryDocument,
+} from "../announcements/schemas/announcement-delivery.schema";
+import {
+  Announcement,
+  AnnouncementDocument,
+} from "../announcements/schemas/announcement.schema";
 import { objectId } from "../common/types/api";
 import type { SessionUser } from "../common/types/session";
-import { Announcement, AnnouncementDocument } from "../announcements/schemas/announcement.schema";
-import { Notification, NotificationDocument } from "../notifications/schemas/notification.schema";
+import {
+  Notification,
+  NotificationDocument,
+} from "../notifications/schemas/notification.schema";
 import { User, UserDocument } from "../users/schemas/user.schema";
-import { QUEUE_NAMES } from "../queues/queue-names";
 
 @Injectable()
 export class DashboardService {
@@ -16,15 +23,15 @@ export class DashboardService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(Announcement.name)
     private readonly announcementModel: Model<AnnouncementDocument>,
+    @InjectModel(AnnouncementDelivery.name)
+    private readonly deliveryModel: Model<AnnouncementDeliveryDocument>,
     @InjectModel(Notification.name)
     private readonly notificationModel: Model<NotificationDocument>,
-    @InjectQueue(QUEUE_NAMES.announcementDelivery) private readonly deliveryQueue: Queue,
-    @InjectQueue(QUEUE_NAMES.notificationCleanup) private readonly cleanupQueue: Queue,
   ) {}
 
   async summary(current: SessionUser) {
     const tenantId = objectId(current.tenantId);
-    const [activeUsers, announcements, unreadNotifications, deliveryJobs, cleanupJobs] =
+    const [activeUsers, announcements, unreadNotifications, deliveryCounts] =
       await Promise.all([
         this.userModel.countDocuments({ tenantId, status: "active" }),
         this.announcementModel.countDocuments({ tenantId }),
@@ -33,17 +40,31 @@ export class DashboardService {
           userId: objectId(current.id),
           readAt: { $exists: false },
         }),
-        this.deliveryQueue.getJobCounts("waiting", "active", "completed", "failed", "delayed"),
-        this.cleanupQueue.getJobCounts("waiting", "active", "completed", "failed", "delayed"),
+        this.deliveryModel.aggregate<{
+          _id: "pending" | "delivered" | "failed";
+          count: number;
+        }>([
+          { $match: { tenantId } },
+          { $group: { _id: "$status", count: { $sum: 1 } } },
+        ]),
       ]);
 
+    const counts = Object.fromEntries(
+      deliveryCounts.map((item) => [item._id, item.count]),
+    );
     return {
       activeUsers,
       announcements,
       unreadNotifications,
       queues: {
-        announcementDelivery: deliveryJobs,
-        notificationCleanup: cleanupJobs,
+        // 保留原字段结构以兼容前端，但数据只来自当前租户的 delivery 文档。
+        announcementDelivery: {
+          waiting: counts.pending || 0,
+          active: 0,
+          completed: counts.delivered || 0,
+          failed: counts.failed || 0,
+          delayed: 0,
+        },
       },
     };
   }

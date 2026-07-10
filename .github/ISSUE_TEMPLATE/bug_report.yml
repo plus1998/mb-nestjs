@@ -1,0 +1,93 @@
+name: Bug Report
+description: 报告可复现的缺陷或行为回归
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢你帮助改进 MB Admin。安全漏洞请不要在此披露，请改用仓库 Security 页面的 Private Vulnerability Reporting。
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 Issue，未发现相同问题。
+          required: true
+        - label: 这不是安全漏洞，且内容不包含密钥、session、令牌、真实用户数据或其他敏感信息。
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交
+      description: 填写发布版本、分支和提交 SHA。
+      placeholder: 例如：0.1.0 / main / abc1234
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 请填写操作系统、Node.js、pnpm、浏览器，以及 MongoDB/Redis 的版本或部署方式。
+      placeholder: |
+        OS:
+        Node.js:
+        pnpm:
+        Browser:
+        MongoDB:
+        Redis:
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最小复现步骤
+      description: 提供能稳定复现问题的最少步骤、请求示例或最小仓库。
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tenant_scope
+    attributes:
+      label: 是否涉及租户隔离
+      options:
+        - 否
+        - 是，仅单租户内行为异常
+        - 是，可能出现跨租户访问
+        - 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或截图
+      description: 删除密码、cookie、session、令牌、连接串、用户数据和其他敏感信息后再粘贴。
+      render: shell
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: 补充信息
+      description: 可提供可能原因、回归范围、临时规避方式或相关链接。

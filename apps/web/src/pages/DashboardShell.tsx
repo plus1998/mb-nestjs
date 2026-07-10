@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   App,
   Avatar,
   Badge,
@@ -44,7 +45,14 @@ import {
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { api, Role, SessionPayload, Status, toQuery } from "../lib/api";
+import {
+  api,
+  Role,
+  SessionPayload,
+  Status,
+  TenantSettingsPayload,
+  toQuery,
+} from "../lib/api";
 import defaultAvatar from "../assets/default-avatar.svg";
 import logo from "../assets/logo.svg";
 
@@ -61,7 +69,9 @@ type DashboardSummary = {
   activeUsers: number;
   announcements: number;
   unreadNotifications: number;
-  queues: Record<string, Record<string, number>>;
+  queues: {
+    announcementDelivery?: Record<string, number>;
+  };
 };
 
 type UserItem = {
@@ -104,19 +114,18 @@ type NotificationItem = {
   createdAt: string;
 };
 
-type SettingsPayload = {
-  displayName: string;
-  primaryColor: string;
-  allowUserSelfProfile: boolean;
-  feishuNotifyEnabled: boolean;
-};
+type SettingsFormValues = Omit<TenantSettingsPayload, "feishuNotifyEnabled">;
 
 export function DashboardShell({
   session,
+  tenantSettings,
   onSessionChange,
+  onTenantSettingsChange,
 }: {
   session: SessionPayload;
+  tenantSettings: TenantSettingsPayload;
   onSessionChange: (session: SessionPayload | null) => void;
+  onTenantSettingsChange: (settings: TenantSettingsPayload) => void;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [page, setPage] = useState<PageKey>(() => (localStorage.getItem("mb-page") as PageKey) || "dashboard");
@@ -162,10 +171,12 @@ export function DashboardShell({
         className="admin-sider"
       >
         <div className="sider-brand">
-          <img src={logo} alt="MB Admin" />
+          <img src={logo} alt={tenantSettings.displayName} />
           {!collapsed && (
             <div>
-              <strong>MB Admin</strong>
+              <strong style={{ color: tenantSettings.primaryColor }}>
+                {tenantSettings.displayName}
+              </strong>
               <span>{session.tenant.name}</span>
             </div>
           )}
@@ -213,10 +224,22 @@ export function DashboardShell({
         </Header>
 
         <Content className="admin-content">
-          {page === "dashboard" && <DashboardPage session={session} setPage={setPage} />}
+          {page === "dashboard" && (
+            <DashboardPage
+              session={session}
+              tenantSettings={tenantSettings}
+              setPage={setPage}
+            />
+          )}
           {page === "users" && isAdmin && <UsersPage currentUserId={session.user.id} />}
           {page === "announcements" && isAdmin && <AnnouncementsPage />}
-          {page === "settings" && <SettingsPage isAdmin={isAdmin} />}
+          {page === "settings" && (
+            <SettingsPage
+              isAdmin={isAdmin}
+              settings={tenantSettings}
+              onSettingsChange={onTenantSettingsChange}
+            />
+          )}
           {page === "profile" && (
             <ProfilePage
               onProfileSaved={async () => {
@@ -250,9 +273,11 @@ function formatDate(value?: string) {
 
 function DashboardPage({
   session,
+  tenantSettings,
   setPage,
 }: {
   session: SessionPayload;
+  tenantSettings: TenantSettingsPayload;
   setPage: (page: PageKey) => void;
 }) {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
@@ -280,7 +305,9 @@ function DashboardPage({
       <Card className="hero-card" variant="borderless">
         <Row align="middle" gutter={[24, 24]}>
           <Col flex="1 1 420px">
-            <Text className="hero-kicker">{session.tenant.slug}</Text>
+            <Text className="hero-kicker">
+              {tenantSettings.displayName} · {session.tenant.slug}
+            </Text>
             <Title level={2}>早安，{session.user.profile.nickname || session.user.username}</Title>
             <Text>今天的租户空间已经就绪。</Text>
           </Col>
@@ -317,26 +344,16 @@ function DashboardPage({
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
-          <Card title="队列概览" variant="borderless" extra={<Button size="small" onClick={load} icon={<ReloadOutlined />} />}>
-            <Row gutter={[16, 16]}>
-              <Col xs={24} sm={12}>
-                <Statistic title="公告投递任务" value={queueTotal} />
-                <Progress
-                  percent={Math.min((summary?.queues.announcementDelivery?.completed || 0) * 10, 100)}
-                  showInfo={false}
-                />
-              </Col>
-              <Col xs={24} sm={12}>
-                <Statistic
-                  title="通知清理任务"
-                  value={summary?.queues.notificationCleanup?.delayed || 0}
-                  suffix="delayed"
-                />
-                <a href="/queues" target="_blank" rel="noreferrer">
-                  打开 Bull Board
-                </a>
-              </Col>
-            </Row>
+          <Card
+            title="当前租户投递概览"
+            variant="borderless"
+            extra={<Button size="small" onClick={load} icon={<ReloadOutlined />} />}
+          >
+            <Statistic title="公告投递任务" value={queueTotal} />
+            <Progress
+              percent={Math.min((summary?.queues.announcementDelivery?.completed || 0) * 10, 100)}
+              showInfo={false}
+            />
           </Card>
         </Col>
         <Col xs={24} lg={10}>
@@ -852,19 +869,26 @@ function AnnouncementsPage() {
   );
 }
 
-function SettingsPage({ isAdmin }: { isAdmin: boolean }) {
-  const [form] = Form.useForm<SettingsPayload>();
+function SettingsPage({
+  isAdmin,
+  settings,
+  onSettingsChange,
+}: {
+  isAdmin: boolean;
+  settings: TenantSettingsPayload;
+  onSettingsChange: (settings: TenantSettingsPayload) => void;
+}) {
+  const [form] = Form.useForm<SettingsFormValues>();
   const [loading, setLoading] = useState(false);
   const { message } = App.useApp();
 
-  const load = useCallback(async () => {
-    const data = await api<SettingsPayload>("/settings");
-    form.setFieldsValue(data);
-  }, [form]);
-
   useEffect(() => {
-    load().catch((error) => message.error(error instanceof Error ? error.message : "加载设置失败"));
-  }, [load, message]);
+    form.setFieldsValue({
+      displayName: settings.displayName,
+      primaryColor: settings.primaryColor,
+      allowUserSelfProfile: settings.allowUserSelfProfile,
+    });
+  }, [form, settings]);
 
   return (
     <Card variant="borderless" className="narrow-card" title="系统设置">
@@ -875,8 +899,12 @@ function SettingsPage({ isAdmin }: { isAdmin: boolean }) {
         onFinish={async (values) => {
           setLoading(true);
           try {
-            await api("/settings", { method: "PATCH", body: values });
-            message.success("设置已保存");
+            const saved = await api<TenantSettingsPayload>("/settings", {
+              method: "PATCH",
+              body: { ...values, feishuNotifyEnabled: false },
+            });
+            onSettingsChange(saved);
+            message.success("设置已保存并应用");
           } catch (error) {
             message.error(error instanceof Error ? error.message : "保存设置失败");
           } finally {
@@ -884,7 +912,14 @@ function SettingsPage({ isAdmin }: { isAdmin: boolean }) {
           }
         }}
       >
-        <Form.Item name="displayName" label="显示名称" rules={[{ required: true }]}>
+        <Form.Item
+          name="displayName"
+          label="显示名称"
+          rules={[
+            { required: true, whitespace: true, message: "请输入显示名称" },
+            { max: 80, message: "显示名称不能超过 80 个字符" },
+          ]}
+        >
           <Input />
         </Form.Item>
         <Form.Item name="primaryColor" label="主色" rules={[{ required: true }]}>
@@ -893,8 +928,26 @@ function SettingsPage({ isAdmin }: { isAdmin: boolean }) {
         <Form.Item name="allowUserSelfProfile" label="允许成员维护资料" valuePropName="checked">
           <Switch />
         </Form.Item>
-        <Form.Item name="feishuNotifyEnabled" label="飞书通知" valuePropName="checked">
-          <Switch />
+        <Alert
+          type="warning"
+          showIcon
+          message="飞书通知尚未实现"
+          description={
+            settings.feishuNotifyEnabled
+              ? "后端当前保存值为开启，但没有实际发送实现，因此不会生效；下次保存设置时会固定改为关闭。"
+              : "当前后端只有配置字段，没有实际发送实现。此功能不可用，保存设置时会保持关闭。"
+          }
+          style={{ marginBottom: 16 }}
+        />
+        <Form.Item
+          label={
+            <Space size={8}>
+              <span>飞书通知</span>
+              <Tag>未实现 / 不可用</Tag>
+            </Space>
+          }
+        >
+          <Switch checked={false} disabled />
         </Form.Item>
         <Button type="primary" htmlType="submit" loading={loading} disabled={!isAdmin}>
           保存设置
@@ -949,11 +1002,8 @@ function SecurityPage({ session }: { session: SessionPayload }) {
           <Descriptions.Item label="租户">{session.tenant.name}</Descriptions.Item>
         </Descriptions>
       </Card>
-      <Card variant="borderless" title="运维入口">
-        <Space wrap>
-          <Button href="/api/health" target="_blank">健康检查</Button>
-          <Button href="/queues" target="_blank">Bull Board</Button>
-        </Space>
+      <Card variant="borderless" title="服务状态">
+        <Button href="/api/health" target="_blank">健康检查</Button>
       </Card>
     </Flex>
   );

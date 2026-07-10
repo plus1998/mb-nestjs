@@ -4,25 +4,30 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import compression from "compression";
 import cookieParser from "cookie-parser";
+import type { Application, NextFunction, Request, Response } from "express";
 import session from "express-session";
 import helmet from "helmet";
 import { RedisStore } from "connect-redis";
 import type { RedisClientType } from "redis";
 import { AppModule } from "./app.module";
+import { MongooseValidationFilter } from "./common/filters/mongoose-validation.filter";
 import type { AppConfiguration } from "./config/configuration";
-import { REDIS_CLIENT } from "./redis/redis.module";
 import { mountBullBoard } from "./queues/bull-board";
+import { REDIS_CLIENT } from "./redis/redis.module";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const logger = new Logger("Bootstrap");
   const configService = app.get(ConfigService<AppConfiguration>);
+  const appConfig = configService.getOrThrow("app", { infer: true });
+  const expressApp = app.getHttpAdapter().getInstance() as Application;
 
-  const corsOrigins = configService.getOrThrow("app.corsOrigins", { infer: true });
+  expressApp.set("trust proxy", appConfig.trustProxy);
   app.enableCors({
-    origin: corsOrigins.length ? corsOrigins : true,
+    origin: appConfig.corsOrigins.length ? appConfig.corsOrigins : false,
     credentials: true,
   });
+  app.use(createOriginGuard(appConfig.corsOrigins));
 
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(compression());
@@ -53,20 +58,52 @@ async function bootstrap() {
   );
 
   app.setGlobalPrefix("api");
+  app.useGlobalFilters(new MongooseValidationFilter());
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
       transform: true,
-      forbidUnknownValues: false,
+      forbidUnknownValues: true,
     }),
   );
 
   mountBullBoard(app);
   app.enableShutdownHooks();
 
-  const port = configService.getOrThrow("app.port", { infer: true });
-  await app.listen(port);
-  logger.log(`listening on http://localhost:${port}`);
+  await app.listen(appConfig.port);
+  logger.log(`listening on http://localhost:${appConfig.port}`);
+}
+
+function createOriginGuard(allowedOrigins: string[]) {
+  const allowed = new Set(allowedOrigins);
+  const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+
+  return (request: Request, response: Response, next: NextFunction) => {
+    if (safeMethods.has(request.method)) {
+      next();
+      return;
+    }
+
+    const fetchSite = request.get("sec-fetch-site");
+    const origin = request.get("origin");
+    const host = request.get("host");
+    const sameOrigin = host ? `${request.protocol}://${host}` : undefined;
+
+    if (
+      fetchSite === "cross-site" ||
+      (origin && origin !== sameOrigin && !allowed.has(origin))
+    ) {
+      response.status(403).json({
+        statusCode: 403,
+        error: "Forbidden",
+        message: "跨站请求已被拒绝",
+      });
+      return;
+    }
+
+    next();
+  };
 }
 
 bootstrap().catch((error) => {

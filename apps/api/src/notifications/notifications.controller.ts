@@ -1,6 +1,15 @@
-import { Controller, Get, Param, Patch, Query, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
+import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
 import { SessionGuard } from "../common/guards/session.guard";
+import { ParseMongoIdPipe } from "../common/pipes/parse-mongo-id.pipe";
 import type { SessionUser } from "../common/types/session";
 import { NotificationsService } from "./notifications.service";
 
@@ -10,7 +19,10 @@ export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get()
-  list(@CurrentUser() current: SessionUser, @Query() query: { page?: number; limit?: number }) {
+  list(
+    @CurrentUser() current: SessionUser,
+    @Query() query: PaginationQueryDto,
+  ) {
     return this.notificationsService.list(current, query);
   }
 
@@ -20,7 +32,10 @@ export class NotificationsController {
   }
 
   @Patch(":id/read")
-  markRead(@CurrentUser() current: SessionUser, @Param("id") id: string) {
+  markRead(
+    @CurrentUser() current: SessionUser,
+    @Param("id", ParseMongoIdPipe) id: string,
+  ) {
     return this.notificationsService.markRead(current, id);
   }
 

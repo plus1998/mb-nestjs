@@ -50,8 +50,9 @@ export class AnnouncementDeliveryProcessor extends WorkerHost {
     });
 
     if (!announcement) {
-      await this.markFailed(delivery, "公告不存在或未发布");
-      return;
+      const error = new Error("公告不存在或未发布");
+      await this.markFailed(delivery, error.message);
+      throw error;
     }
 
     try {
@@ -63,19 +64,32 @@ export class AnnouncementDeliveryProcessor extends WorkerHost {
         content: announcement.content,
       });
 
-      delivery.status = "delivered";
-      delivery.deliveredAt = new Date();
-      delivery.error = undefined;
-      await delivery.save();
+      await this.deliveryModel.updateOne(
+        { _id: delivery._id, status: { $ne: "delivered" } },
+        {
+          $set: { status: "delivered", deliveredAt: new Date() },
+          $unset: { error: 1 },
+        },
+      );
     } catch (error) {
-      await this.markFailed(delivery, error instanceof Error ? error.message : "投递失败");
+      await this.markFailed(
+        delivery,
+        error instanceof Error ? error.message : "投递失败",
+      );
       throw error;
     }
   }
 
-  private async markFailed(delivery: AnnouncementDeliveryDocument, error: string) {
-    delivery.status = "failed";
-    delivery.error = error;
-    await delivery.save();
+  private async markFailed(
+    delivery: AnnouncementDeliveryDocument,
+    error: string,
+  ) {
+    await this.deliveryModel.updateOne(
+      { _id: delivery._id, status: { $ne: "delivered" } },
+      {
+        $set: { status: "failed", error },
+        $unset: { deliveredAt: 1 },
+      },
+    );
   }
 }

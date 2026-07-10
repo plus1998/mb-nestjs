@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 私密报告安全漏洞
+    url: https://github.com/plus1998/mb-admin/security/advisories/new
+    about: 请使用 GitHub Private Vulnerability Reporting，不要创建公开 Issue。
+  - name: 向 GitHub 举报滥用内容
+    url: https://support.github.com/contact/report-abuse
+    about: 对骚扰、威胁、仇恨或其他滥用内容进行私密举报。

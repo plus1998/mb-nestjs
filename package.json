@@ -10,8 +10,15 @@
     "build": "pnpm --filter @mb-nestjs/api build && pnpm --filter @mb-nestjs/web build && pnpm copy:web",
     "copy:web": "node scripts/copy-web.mjs",
     "check": "pnpm --filter @mb-nestjs/api typecheck && pnpm --filter @mb-nestjs/web typecheck && pnpm --filter @mb-nestjs/api build && pnpm --filter @mb-nestjs/web build",
+    "test": "pnpm --filter @mb-nestjs/api test",
+    "test:e2e": "pnpm --filter @mb-nestjs/api test:e2e",
+    "test:deploy": "bash scripts/deploy-remote.test.sh",
+    "verify": "pnpm check && pnpm test && pnpm test:e2e && pnpm notices:check && pnpm test:deploy",
     "start": "pnpm --filter @mb-nestjs/api start:prod",
+    "db:indexes": "pnpm --filter @mb-nestjs/api db:indexes",
     "mongo:keyfile": "node scripts/create-mongo-keyfile.mjs",
+    "notices:generate": "node scripts/generate-third-party-notices.mjs",
+    "notices:check": "node scripts/generate-third-party-notices.mjs --check",
     "release": "node scripts/create-release.mjs",
     "publish": "node scripts/publish.mjs"
   },
@@ -19,5 +26,27 @@
     "prettier": "^3.9.4",
     "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@11.10.0"
+  "packageManager": "pnpm@11.10.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plus1998/mb-admin.git"
+  },
+  "homepage": "https://github.com/plus1998/mb-admin#readme",
+  "bugs": {
+    "url": "https://github.com/plus1998/mb-admin/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [
+    "nestjs",
+    "react",
+    "mongodb",
+    "redis",
+    "bullmq",
+    "multi-tenant",
+    "admin-dashboard",
+    "pnpm-workspace"
+  ]
 }

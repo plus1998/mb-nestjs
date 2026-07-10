@@ -28,6 +28,9 @@ export class User {
   @Prop({ default: "active", enum: ["active", "disabled"], index: true })
   status: UserStatus;
 
+  @Prop({ default: 0, min: 0 })
+  authVersion: number;
+
   @Prop({ type: { nickname: String, avatar: String }, default: {} })
   profile: {
     nickname?: string;

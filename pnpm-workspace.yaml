@@ -4,6 +4,7 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   msgpackr-extract: true
+minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.0.2'
   - '@typescript/typescript-darwin-arm64@7.0.2'

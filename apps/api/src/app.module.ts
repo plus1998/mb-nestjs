@@ -5,6 +5,7 @@ import { ServeStaticModule } from "@nestjs/serve-static";
 import { join } from "node:path";
 import configuration, { AppConfiguration } from "./config/configuration";
 import { RedisModule } from "./redis/redis.module";
+import { CommonModule } from "./common/common.module";
 import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { SettingsModule } from "./settings/settings.module";
@@ -48,6 +49,7 @@ import { HealthController } from "./health.controller";
       ],
     }),
     RedisModule,
+    CommonModule,
     QueuesModule,
     AuthModule,
     UsersModule,

@@ -9,7 +9,10 @@ import bcrypt from "bcrypt";
 import { Request } from "express";
 import { ClientSession, Connection, Model, Types } from "mongoose";
 import { Tenant, TenantDocument } from "../tenants/schemas/tenant.schema";
-import { TenantSetting, TenantSettingDocument } from "../settings/schemas/tenant-setting.schema";
+import {
+  TenantSetting,
+  TenantSettingDocument,
+} from "../settings/schemas/tenant-setting.schema";
 import { User, UserDocument } from "../users/schemas/user.schema";
 import { RegisterDto, LoginDto } from "./dto";
 
@@ -17,7 +20,8 @@ import { RegisterDto, LoginDto } from "./dto";
 export class AuthService {
   constructor(
     @InjectConnection() private readonly connection: Connection,
-    @InjectModel(Tenant.name) private readonly tenantModel: Model<TenantDocument>,
+    @InjectModel(Tenant.name)
+    private readonly tenantModel: Model<TenantDocument>,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(TenantSetting.name)
     private readonly tenantSettingModel: Model<TenantSettingDocument>,
@@ -26,43 +30,58 @@ export class AuthService {
   async register(dto: RegisterDto, request: Request) {
     const slug = dto.tenantSlug.toLowerCase();
     const username = dto.username.toLowerCase();
+
+    if (await this.tenantModel.exists({ slug })) {
+      throw new ConflictException("租户标识已存在");
+    }
+
     const passwordHash = await bcrypt.hash(dto.password, 12);
 
-    const result = await this.connection.transaction(async (session) => {
-      const exists = await this.tenantModel.exists({ slug }).session(session);
-      if (exists) {
+    let result: { tenant: TenantDocument; user: UserDocument };
+    try {
+      result = await this.connection.transaction(async (session) => {
+        const exists = await this.tenantModel.exists({ slug }).session(session);
+        if (exists) {
+          throw new ConflictException("租户标识已存在");
+        }
+
+        const [tenant] = await this.tenantModel.create(
+          [{ name: dto.tenantName, slug, status: "active" }],
+          { session },
+        );
+
+        const [user] = await this.userModel.create(
+          [
+            {
+              tenantId: tenant._id,
+              username,
+              passwordHash,
+              role: "admin",
+              status: "active",
+              profile: { nickname: username, avatar: "" },
+            },
+          ],
+          { session },
+        );
+
+        await this.ensureTenantSetting(tenant._id, dto.tenantName, session);
+        return { tenant, user };
+      });
+    } catch (error) {
+      if (this.isDuplicateKey(error)) {
         throw new ConflictException("租户标识已存在");
       }
-
-      const [tenant] = await this.tenantModel.create(
-        [{ name: dto.tenantName.trim(), slug, status: "active" }],
-        { session },
-      );
-
-      const [user] = await this.userModel.create(
-        [
-          {
-            tenantId: tenant._id,
-            username,
-            passwordHash,
-            role: "admin",
-            status: "active",
-            profile: { nickname: username, avatar: "" },
-          },
-        ],
-        { session },
-      );
-
-      await this.ensureTenantSetting(tenant._id, dto.tenantName.trim(), session);
-      return { tenant, user };
-    });
+      throw error;
+    }
 
     await this.attachSession(request, result.user, result.tenant);
     return this.mePayload(result.user, result.tenant);
   }
 
   async login(dto: LoginDto, request: Request) {
-    const tenant = await this.tenantModel.findOne({ slug: dto.tenantSlug.toLowerCase() });
+    const tenant = await this.tenantModel.findOne({
+      slug: dto.tenantSlug.toLowerCase(),
+    });
     if (!tenant || tenant.status !== "active") {
       throw new UnauthorizedException("租户或账号不存在");
     }
@@ -89,14 +108,31 @@ export class AuthService {
 
   async me(request: Request) {
     const sessionUser = request.session.user;
-    if (!sessionUser) return null;
+    if (
+      !sessionUser ||
+      !Types.ObjectId.isValid(sessionUser.tenantId) ||
+      !Types.ObjectId.isValid(sessionUser.id)
+    ) {
+      if (sessionUser) await this.destroySession(request);
+      return null;
+    }
 
+    const tenantId = new Types.ObjectId(sessionUser.tenantId);
+    const userId = new Types.ObjectId(sessionUser.id);
     const [tenant, user] = await Promise.all([
-      this.tenantModel.findById(sessionUser.tenantId),
-      this.userModel.findById(sessionUser.id),
+      this.tenantModel.findOne({ _id: tenantId, status: "active" }),
+      this.userModel.findOne({
+        _id: userId,
+        tenantId,
+        status: "active",
+      }),
     ]);
 
-    if (!tenant || !user || tenant.status !== "active" || user.status !== "active") {
+    if (
+      !tenant ||
+      !user ||
+      sessionUser.authVersion !== (user.authVersion ?? 0)
+    ) {
       await this.destroySession(request);
       return null;
     }
@@ -107,6 +143,7 @@ export class AuthService {
       tenantSlug: tenant.slug,
       username: user.username,
       role: user.role,
+      authVersion: user.authVersion ?? 0,
     };
 
     return this.mePayload(user, tenant);
@@ -137,9 +174,15 @@ export class AuthService {
     );
   }
 
-  private async attachSession(request: Request, user: UserDocument, tenant: TenantDocument) {
+  private async attachSession(
+    request: Request,
+    user: UserDocument,
+    tenant: TenantDocument,
+  ) {
     await new Promise<void>((resolve, reject) => {
-      request.session.regenerate((error) => (error ? reject(error) : resolve()));
+      request.session.regenerate((error) =>
+        error ? reject(error) : resolve(),
+      );
     });
 
     request.session.user = {
@@ -148,6 +191,7 @@ export class AuthService {
       tenantSlug: tenant.slug,
       username: user.username,
       role: user.role,
+      authVersion: user.authVersion ?? 0,
     };
 
     await new Promise<void>((resolve, reject) => {
@@ -159,6 +203,15 @@ export class AuthService {
     await new Promise<void>((resolve, reject) => {
       request.session.destroy((error) => (error ? reject(error) : resolve()));
     });
+  }
+
+  private isDuplicateKey(error: unknown) {
+    return Boolean(
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === 11000,
+    );
   }
 
   private mePayload(user: UserDocument, tenant: TenantDocument) {

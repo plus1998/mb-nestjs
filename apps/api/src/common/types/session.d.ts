@@ -8,6 +8,7 @@ export interface SessionUser {
   tenantSlug: string;
   username: string;
   role: SessionRole;
+  authVersion: number;
 }
 
 declare module "express-session" {
